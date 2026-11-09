@@ -23,11 +23,11 @@ export const recordUsageEvent = async(req, res) =>{
 
     if(!garbageType){
         return res.status(200).json({success: false, message: "Please provide the type of garbage the user thrown!"});
-    }else if(garbageType !== "BIODEGRADABLE" && garbageType !== "NON-BIODEGRADABLE" && garbageType !== "HAZARDOUS"){
+    }else if(garbageType !== "BIODEGRADABLE" && garbageType !== "NON-BIODEGRADABLE" && garbageType !== "E-WASTE"){
         return res.status(200).json({success: false, message: "Garbage Type is invalid!"});
     }
 
-    const session = await mongoose.startSession();
+    //const session = await mongoose.startSession();
     try{
         const device = await Device.findOne({"deviceID":deviceID});
         if(!device){
@@ -39,26 +39,29 @@ export const recordUsageEvent = async(req, res) =>{
             return res.status(200).json({success: false, message: "Device is Not Online!"});
         }
 
-        session.startTransaction();
+        //session.startTransaction();
 
         const usage = new UsageRecord();
         usage.device = device._id;
         usage.garbageType = garbageType;
         
+        /*
         await usage.save({session});
-
         await session.commitTransaction();
+        */
+
+        await usage.save();
 
         res.status(200).json({success: true, message: "Usage Event recorded Successfully!"});
     }catch(error){
-        if(session.inTransaction()){
+        /*if(session.inTransaction()){
             await session.abortTransaction();
-        }
+        }*/
         console.error("Error in recording Bin Usage! - "+error.message);
         res.status(500).json({success: false, message:"Server Error"});
-    }finally{
+    }/*finally{
         await session.endSession();
-    }
+    }*/
 
     return res;
 }
@@ -256,11 +259,11 @@ export const binFullError = async(req, res) =>{
 
     if(!garbageType){
         return res.status(200).json({success: false, message: "Please provide the Garbage Bin Type that overflown!"});
-    }else if(garbageType !== "BIODEGRADABLE" && garbageType !== "NON-BIODEGRADABLE" && garbageType !== "HAZARDOUS"){
+    }else if(garbageType !== "BIODEGRADABLE" && garbageType !== "NON-BIODEGRADABLE" && garbageType !== "E-WASTE"){
         return res.status(200).json({success: false, message: "Garbage Bin Type is invalid!"});
     }
 
-    const session = await mongoose.startSession();
+    //const session = await mongoose.startSession();
     try{
         const device = await Device.findOne({"deviceID":deviceID});
         if(!device){
@@ -272,7 +275,7 @@ export const binFullError = async(req, res) =>{
             return res.status(200).json({success: false, message: "Device is Not Online!"});
         }
 
-        session.startTransaction();
+        //session.startTransaction();
 
         if(garbageType === 'BIODEGRADABLE'){
             if(device.isBiodegradableBinFull){
@@ -286,24 +289,27 @@ export const binFullError = async(req, res) =>{
             }
 
             device.isNonBiodegradableBinFull = true;
-        }else if(garbageType === 'HAZARDOUS'){
-            if(device.isHazardousBinFull){
-                return res.status(200).json({success: false, message: "Device is Already flagged for Hazardous bin full!"});
+        }else if(garbageType === 'E-WASTE'){
+            if(device.isEwasteBinFull){
+                return res.status(200).json({success: false, message: "Device is Already flagged for E-Waste bin full!"});
             }
 
-            device.isHazardousBinFull = true;
+            device.isEwasteBinFull = true;
         }
 
-        await Device.findByIdAndUpdate(device._id, device, {new: true, session});
+        //await Device.findByIdAndUpdate(device._id, device, {new: true, session});
+        await Device.findByIdAndUpdate(device._id, device, {new: true});
 
         const eventRecord = new EventRecord();
         eventRecord.device = device._id;
         eventRecord.eventType = "FULL";
         eventRecord.garbageType = garbageType;
 
-        await eventRecord.save({session});
+        //await eventRecord.save({session});
 
-        await session.commitTransaction();
+        await eventRecord.save();
+
+        //await session.commitTransaction();
 
         const users = await User.find({"sendSmsNotification": true});
         users.map((user)=>{
@@ -318,14 +324,15 @@ export const binFullError = async(req, res) =>{
         checkDevicesForFullBin();
         res.status(200).json({success: true, message: "Updated Garbage Bin Status Successfully!"});
     }catch(error){
+        /*
         if(session.inTransaction()){
             await session.abortTransaction();
-        }
+        }*/
         console.error("Error in recording Bin Usage! - "+error.message);
         res.status(500).json({success: false, message:"Server Error"});
-    }finally{
+    }/*finally{
         await session.endSession();
-    }
+    }*/
 
     return res;
 }
@@ -344,18 +351,18 @@ export const binEmptiedEvent = async(req, res) =>{
 
     if(!garbageType){
         return res.status(200).json({success: false, message: "Please provide the Garbage Bin Type that overflown!"});
-    }else if(garbageType !== "BIODEGRADABLE" && garbageType !== "NON-BIODEGRADABLE" && garbageType !== "HAZARDOUS"){
+    }else if(garbageType !== "BIODEGRADABLE" && garbageType !== "NON-BIODEGRADABLE" && garbageType !== "E-WASTE"){
         return res.status(200).json({success: false, message: "Garbage Bin Type is invalid!"});
     }
 
-    const session = await mongoose.startSession();
+    //const session = await mongoose.startSession();
     try{
         const device = await Device.findOne({"deviceID":deviceID});
         if(!device){
             return res.status(200).json({success: false, message: "Device is Not registered!"});
         }
         
-        session.startTransaction();
+        //session.startTransaction();
 
         var volume=0;
         if(garbageType === 'BIODEGRADABLE'){
@@ -370,42 +377,45 @@ export const binEmptiedEvent = async(req, res) =>{
             }
             device.isNonBiodegradableBinFull = false;
             volume=0.011745;
-        }else if(garbageType === 'HAZARDOUS'){
-            if(!device.isHazardousBinFull){
-                return res.status(200).json({success: false, message: "Device Hazardous bin isn't full yet!"});
+        }else if(garbageType === 'E-WASTE'){
+            if(!device.isEwasteBinFull){
+                return res.status(200).json({success: false, message: "Device E-Waste bin isn't full yet!"});
             }
-            device.isHazardousBinFull = false;
+            device.isEwasteBinFull = false;
             volume=0.008811;
         }
           
-        await Device.findByIdAndUpdate(device._id, device, {new: true, session});
+        //await Device.findByIdAndUpdate(device._id, device, {new: true, session});
+        await Device.findByIdAndUpdate(device._id, device, {new: true});
 
         const eventRecord = new EventRecord();
         eventRecord.device = device._id;
         eventRecord.eventType = "EMPTIED";
         eventRecord.garbageType = garbageType;
 
-        await eventRecord.save({session});
+        //await eventRecord.save({session});
+        await eventRecord.save();
 
         const volumeRecord = new VolumeRecord();
         volumeRecord.device = device._id;
         volumeRecord.garbageType = garbageType;
         volumeRecord.volume = volume;
 
-        await volumeRecord.save({session});
+        //await volumeRecord.save({session});
+        await volumeRecord.save();
 
-        await session.commitTransaction();
+        //await session.commitTransaction();
 
         res.status(200).json({success: true, message: "Updated Garbage Bin Status Successfully!"});
     }catch(error){
-        if(session.inTransaction()){
+        /*if(session.inTransaction()){
             await session.abortTransaction();
-        }
+        }*/
         console.error("Error in recording Bin Usage! - "+error.message);
         res.status(500).json({success: false, message:"Server Error"});
-    }finally{
+    }/*finally{
         await session.endSession();
-    }
+    }*/
 
     return res;
 }
