@@ -22,25 +22,36 @@ import Toast from "react-native-toast-message";
 import DeviceCard from "../components/DeviceCard";
 import HeaderComponent from "../components/Header";
 
-
+const UsageCard = ({ item }) => {
+  const formattedDate = item?.eventDate
+    ? new Date(item.eventDate).toLocaleString()
+    : "";
+    console.log(JSON.stringify(item));
+  return (
+    <View className="bg-white mx-4 my-2 p-4 rounded-xl border border-gray-200 shadow-sm">
+      <Text className="text-base font-bold text-gray-900">
+        {item?.garbageType}
+      </Text>
+      <Text className="text-sm text-gray-600 mt-1">
+        Device ID: {item?.device?.deviceID}
+      </Text>
+      <Text className="text-xs text-gray-500 mt-1">
+        Date: {formattedDate}
+      </Text>
+      <Text className="text-xs text-gray-400 mt-1">
+        ID: {item?._id}
+      </Text>
+    </View>
+  );
+};
 
 const insights = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [devices, setDevices] = useState([]);
-  
-  useEffect(()=>{
-          const interval = setInterval(() => {
-              setIsLoading(true);
-              reloadData();
-              setIsLoading(false);
-          }, 20000);
-          
-          return () => clearInterval(interval);
-      }, []);
-  
+
   const reloadData = async()=>{
         try{
-            const response = await axiosInstance.get("/devices/all", {withCredentials: true});
+            const response = await axiosInstance.get("/usages/all-usage", {withCredentials: true});
             if(!response.data.success){
                 Toast.show({
                     type: 'error',
@@ -49,6 +60,7 @@ const insights = () => {
                 });
                 setDevices([]);
             }else{
+                //console.log(JSON.stringify(response.data.data));
                 setDevices(response.data.data);
             }
         }catch(error){
@@ -57,13 +69,27 @@ const insights = () => {
             Toast.show({
                 type: 'error',
                 text1: '❌ Error while retrieving your Bin Devices!',
-                text2: error.response.data.message
+                text2: error.response?.data?.message || error.message
             });
             setDevices([]);
         }
-  }
+  };
 
+  useEffect(() => {
+    const runReload = async () => {
+      setIsLoading(true);
+      await reloadData();
+      setIsLoading(false);
+    };
 
+    runReload();
+
+    const interval = setInterval(() => {
+      runReload();
+    }, 30000); // 1 minute (60,000 ms)
+
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <SafeAreaView className="flex-1 bg-gray-100">
@@ -73,14 +99,14 @@ const insights = () => {
 
             
             
-            {/*devices.length>0 && <FlatList className="mb-20"
+            {devices.length>0 && <FlatList className="mt-20 mb-20"
                     data={devices}
-                    keyExtractor={(item) => item.deviceID}
-                    renderItem={({ item }) => <DeviceCard device={item} pressEventHandler={pressEventHandler} />}
+                    keyExtractor={(item) => item._id}
+                    renderItem={({ item }) => <UsageCard item={item} />}
                     contentContainerStyle={{ paddingBottom: 16 }}
                 >
                     
-                </FlatList>*/} 
+                </FlatList>} 
             
             
 

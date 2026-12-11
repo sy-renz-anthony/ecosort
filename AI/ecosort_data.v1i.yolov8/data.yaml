@@ -1,0 +1,13 @@
+train: train/images
+val: valid/images
+test: test/images
+
+nc: 3
+names: ['bio', 'ewaste', 'nonbio']
+
+roboflow:
+  workspace: ecosort-tbz3h
+  project: ecosort_data
+  version: 1
+  license: CC BY 4.0
+  url: https://universe.roboflow.com/ecosort-tbz3h/ecosort_data/dataset/1

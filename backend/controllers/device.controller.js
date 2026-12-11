@@ -215,12 +215,15 @@ export const updateDevice = async(req, res) =>{
 }
 
 export const deviceSelfCheck = async(req, res) =>{
+
+    //console.log(JSON.stringify(req.body));
+
     const deviceID = req.body.deviceID;
     const biodegradableStatus=req.body.biodegradableStatus === 'o';
     const nonBiodegradableStatus=req.body.nonBiodegradableStatus === 'o';
     const eWasteStatus=req.body.hazardousStatus === 'o';
 
-    //console.log("bio: "+biodegradableStatus+"     nonBio: "+nonBiodegradableStatus+"    haz: "+hazardousStatus);
+    //console.log("deviceID: "+deviceID+"      bio: "+biodegradableStatus+"     nonBio: "+nonBiodegradableStatus+"    haz: "+hazardousStatus);
 
     if(deviceID != null && deviceID.toString().length <=0){
         return res.status(200).json({success: false, message: "Invalid Device ID!"});    
@@ -233,7 +236,7 @@ export const deviceSelfCheck = async(req, res) =>{
         if(existingDevice.length <= 0){
             return res.status(404).json({success: false, message: "Invalid Device ID!"});
         }else{
-            session.startTransaction();
+            //session.startTransaction();
             const device = existingDevice[0];
             device.isOnline=true;
             device.lastOnlineCheck=Date.now();

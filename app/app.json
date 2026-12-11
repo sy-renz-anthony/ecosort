@@ -18,7 +18,8 @@
         "monochromeImage": "./assets/images/ecosort-logo-square.png"
       },
       "predictiveBackGestureEnabled": false,
-       "softwarekeyboardLayoutMode": "adjustResize"
+      "softwarekeyboardLayoutMode": "adjustResize",
+      "package": "com.bleakmindworks.ecosort"
     },
     "web": {
       "output": "static",
@@ -52,6 +53,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "481a70cf-3d12-48ca-a79e-8b5fcb294dd4"
+      }
     }
   }
 }

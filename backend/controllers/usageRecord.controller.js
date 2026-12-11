@@ -419,3 +419,22 @@ export const binEmptiedEvent = async(req, res) =>{
 
     return res;
 }
+
+export const retrieveAllUsageRecord = async(req, res) =>{    
+    try{
+            const usageRecords = await UsageRecord.find({}).populate("device", "deviceID").sort({ eventDate: -1 });
+                
+            if(!usageRecords instanceof Array || usageRecords.length === 0){
+                res.status(200).json({success: false, message: "No record found!"});
+            }else{
+                res.status(200).json({success: true, data: usageRecords});
+            }
+            
+        }catch(error){
+            console.error("Error trying to search for devices usage records in the Database!");
+            console.error(error.stack);
+            res.status(500).json({success: false, message: "Server Error"});
+        }
+    
+        return res;
+}
