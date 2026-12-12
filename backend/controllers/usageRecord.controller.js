@@ -213,6 +213,12 @@ export const retrieveUsageRecord = async(req, res) =>{
 }
 
 export const retrieveChartValuesThisWeek = async(req, res) =>{
+    const CATEGORY_ORDER = [
+            'BIODEGRADABLE',
+            'NON-BIODEGRADABLE',
+            'E-WASTE',
+        ];
+
     try{
         const usageRecords = await UsageRecord.aggregate([
             {
@@ -235,7 +241,10 @@ export const retrieveChartValuesThisWeek = async(req, res) =>{
         if(!usageRecords instanceof Array || usageRecords.length === 0){
             res.status(200).json({success: false, message: "No record found!"});
         }else{
-            res.status(200).json({success: true, data: usageRecords});
+            const countByCategory = new Map(usageRecords.map((item) => [item._id, item.value]));
+            const formattedRecords = CATEGORY_ORDER.map((category) => ({category, value: countByCategory.get(category) ?? 0, }));
+
+            res.status(200).json({success: true, data: formattedRecords});
         }
 
     }catch(error){

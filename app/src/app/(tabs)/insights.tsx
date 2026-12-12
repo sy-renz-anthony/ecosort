@@ -14,7 +14,7 @@ import {
   Image
 } from "react-native";
 
-import { MaterialIcons, AntDesign, Foundation, Entypo, FontAwesome5 } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Link, router, Redirect, useFocusEffect } from "expo-router";
 import loadingOverlay from "../components/LoadingOverlay";
 import axiosInstance from "@/axiosConfig";
@@ -45,10 +45,10 @@ const UsageCard = ({ item }) => {
     type="leaf";
     color="green";
   }else if(item?.garbageType=='NON-BIODEGRADABLE'){
-    type="wine-bottle";
+    type="candy";
     color="orange";
   }else{
-    type="battery-empty";
+    type="integrated-circuit-chip";
     color="red";
   }
   return (
@@ -69,7 +69,7 @@ const UsageCard = ({ item }) => {
       </View>
       <View className="flex w-1/3 items-center justify-center h-auto">
 
-        <FontAwesome5 name={type} size={50} color={color} />
+        <MaterialCommunityIcons name={type} size={50} color={color} />
       </View>
     </View>
   );

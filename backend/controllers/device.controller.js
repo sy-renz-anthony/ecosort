@@ -339,7 +339,6 @@ export const isAllBinOk = async (req, res) =>{
             }
         ]);
 
-
         if(result instanceof Array && result.length > 0){
             res.status(200).json({success: true, isTrue: false, devicesNotOkCount: result.length});
         }else{

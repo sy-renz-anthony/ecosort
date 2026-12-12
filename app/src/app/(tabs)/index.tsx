@@ -22,6 +22,7 @@ import axiosInstance from "@/axiosConfig";
 import Toast from "react-native-toast-message";
 import DeviceCard from "../components/DeviceCard";
 import HeaderComponent from "../components/Header";
+import HomeNotificationCard from "../components/HomeNotificationCard";
 
 
 
@@ -30,6 +31,9 @@ const insights = () => {
   const [devices, setDevices] = useState([]);
   const [deviceOnlineCount, setDeviceOnlineCount] = useState(null);
   const [weekUsage, setWeekUsage] = useState(null);
+  const [usageSum, setUsageSum] = useState(0);
+  const [devicesBinFullCount, setDevicesBinFullCount] = useState(0);
+  const [notification, setNotification] = useState(null);
 
   useEffect(()=>{
           const interval = setInterval(() => {
@@ -50,10 +54,8 @@ const insights = () => {
                     text2: response.data.message
                 });
                 setDeviceOnlineCount(null);
-                //setDevices([]);
             }else{
                 setDeviceOnlineCount(response.data.data);
-                //setDevices(response.data.data);
             }
         }catch(error){
             console.log("Error while retrieving your Devices! - "+error.message);
@@ -63,7 +65,7 @@ const insights = () => {
                 text1: '❌ Error while retrieving your Bin Devices!',
                 text2: error?.response?.data.message
             });
-            setDevices([]);
+            setDeviceOnlineCount(null);
         }
 
         try{
@@ -74,10 +76,16 @@ const insights = () => {
                     text1: '❌ Error while retrieving Usages this week!',
                     text2: response.data.message
                 });
-                setWeekUsage(null)
+                setWeekUsage(null);
+                setUsageSum(0);
             }else{
-                console.log(JSON.stringify(response.data.data));
+
                 setWeekUsage(response.data.data);
+                var count=0;
+                for(var i=0; i < response.data.data.length; i++){
+                  count=count+response?.data.data?.[i].value;
+                }
+                setUsageSum(count);
             }
         }catch(error){
             console.log("Error while retrieving your Week Usage! - "+error.message);
@@ -87,28 +95,44 @@ const insights = () => {
                 text1: '❌ Error while retrieving your Usages this week!',
                 text2: error?.response?.data.message
             });
-            setDevices([]);
+            setWeekUsage(null);
+            setUsageSum(0);
+        }
+
+        try{
+            const response = await axiosInstance.get("/devices/is-all-bin-ok", {withCredentials: true});
+            if(!response.data.success){
+                Toast.show({
+                    type: 'error',
+                    text1: '❌ Error while retrieving Number of Bin Status!',
+                    text2: response.data.message
+                });
+                setDevicesBinFullCount(0);
+            }else{
+
+                setDevicesBinFullCount(response.data.devicesNotOkCount);
+                if(response.data.devicesNotOkCount > 0){
+                  setNotification({
+                    visible: true,
+                    title: `${response.data.devicesNotOkCount} Device have a bin that reached their Capacity`,
+                    message: `${response.data.devicesNotOkCount} Device have bins that are full and require immediate collection.`
+                  });
+                }else{
+                  setNotification(null);
+                }
+            }
+        }catch(error){
+            console.log("Error while retrieving Number of Bin Status! - "+error.message);
+            console.log(JSON.stringify(error));
+            Toast.show({
+                type: 'error',
+                text1: '❌ Error while retrieving Number of Bin Status!',
+                text2: error?.response?.data.message
+            });
+            setDevicesBinFullCount(0);
         }
   }
-
-  const [notification, setNotification] = useState({
-    visible: true,
-    title: "Bin #000-01 Reached Capacity",
-    message: "Biodegradable compartment is full and requires immediate collection.",
-  });
-
-  const deviceStats = {
-    online: 0,
-    offline: 3,
-    total: 3,
-  };
-
-  const weeklyActivity = {
-    totalCollections: 0,
-    biodegradable: 0,
-    nonBiodegradable: 0,
-    ewaste: 0,
-  };
+  
 
   return (
     <SafeAreaView className="flex-1 bg-gray-100">
@@ -129,32 +153,8 @@ const insights = () => {
         </View>
 
 
-        {/* Notification Card */}
-        {notification.visible && (
-          <View className="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-6 shadow-sm">
-            <View className="flex-row items-start justify-between">
-              <View className="flex-row items-center space-x-3 flex-1">
-                <View className="bg-amber-100 p-2 rounded-xl">
-                  <Ionicons name="warning-outline" size={22} color="#b45309" />
-                </View>
-                <View className="flex-1 ml-3">
-                  <Text className="text-sm font-bold text-amber-900">
-                    {notification.title}
-                  </Text>
-                  <Text className="text-xs text-amber-700 mt-0.5 leading-relaxed">
-                    {notification.message}
-                  </Text>
-                </View>
-              </View>
-              <TouchableOpacity 
-                onPress={() => setNotification({ ...notification, visible: false })}
-                className="p-1"
-              >
-                <Ionicons name="close" size={18} color="#b45309" />
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
+        {(notification && notification.visible) && (<HomeNotificationCard notification={notification} />)}
+        
 
         {/* Device Connectivity Status */}
         <View className="mb-6">
@@ -197,7 +197,7 @@ const insights = () => {
               This Week's Activity
             </Text>
             <Text className="text-xs font-semibold text-teal-700">
-              {weeklyActivity.totalCollections} Total Collections
+              {usageSum} Total Collections
             </Text>
           </View>
 
