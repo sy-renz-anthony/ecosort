@@ -29,7 +29,8 @@ const insights = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [devices, setDevices] = useState([]);
   const [deviceOnlineCount, setDeviceOnlineCount] = useState(null);
-  
+  const [weekUsage, setWeekUsage] = useState(null);
+
   useEffect(()=>{
           const interval = setInterval(() => {
               setIsLoading(true);
@@ -60,6 +61,30 @@ const insights = () => {
             Toast.show({
                 type: 'error',
                 text1: '❌ Error while retrieving your Bin Devices!',
+                text2: error?.response?.data.message
+            });
+            setDevices([]);
+        }
+
+        try{
+            const response = await axiosInstance.get("/usages/chart-values", {withCredentials: true});
+            if(!response.data.success){
+                Toast.show({
+                    type: 'error',
+                    text1: '❌ Error while retrieving Usages this week!',
+                    text2: response.data.message
+                });
+                setWeekUsage(null)
+            }else{
+                console.log(JSON.stringify(response.data.data));
+                setWeekUsage(response.data.data);
+            }
+        }catch(error){
+            console.log("Error while retrieving your Week Usage! - "+error.message);
+            console.log(JSON.stringify(error));
+            Toast.show({
+                type: 'error',
+                text1: '❌ Error while retrieving your Usages this week!',
                 text2: error?.response?.data.message
             });
             setDevices([]);
@@ -186,7 +211,7 @@ const insights = () => {
                 <Text className="text-sm font-semibold text-gray-700">Biodegradable</Text>
               </View>
               <Text className="text-sm font-bold text-gray-900">
-                {weeklyActivity.biodegradable}
+                {weekUsage?.[0]?.value || 0}
               </Text>
             </View>
 
@@ -199,7 +224,7 @@ const insights = () => {
                 <Text className="text-sm font-semibold text-gray-700">Non-Biodegradable</Text>
               </View>
               <Text className="text-sm font-bold text-gray-900">
-                {weeklyActivity.nonBiodegradable}
+                {weekUsage?.[1]?.value || 0}
               </Text>
             </View>
 
@@ -212,7 +237,7 @@ const insights = () => {
                 <Text className="text-sm font-semibold text-gray-700">E-Waste</Text>
               </View>
               <Text className="text-sm font-bold text-gray-900">
-                {weeklyActivity.ewaste}
+                {weekUsage?.[2]?.value || 0 }
               </Text>
             </View>
           </View>
